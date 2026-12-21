@@ -1,0 +1,17 @@
+2026-10-29  mb6ockatf  <mdddmmmm@outlook.com>
+
+	Initial version 0.1.
+	* configure.ac, Makefile.am, bootstrap: New build system, gnits
+	strictness, optional GIO and XCB.
+	* src/duration.cpp, src/schedule.cpp, src/timer.cpp,
+	src/controller.cpp: Phase schedule and timer.
+	* src/options.cpp: Command-line options.
+	* src/format.cpp, src/plain.cpp: --plain status lines.
+	* src/screen.cpp, src/digits.cpp, src/tui.cpp: Full-screen display.
+	* src/signals.cpp: SIGUSR1, SIGUSR2 and termination signals.
+	* src/notifier.cpp, src/focus.cpp, src/focus-none.cpp: Desktop
+	notifications and the focus action.
+	* src/spawn.cpp: --exec.
+	* src/app.cpp, src/main.cpp: Event loop and entry point.
+	* tests/: Unit and command-line tests.
+	* doc/pororo.texi: New manual.

@@ -1,0 +1,500 @@
+\input texinfo   @c -*-texinfo-*-
+@c %**start of header
+@setfilename pororo.info
+@include version.texi
+@settitle Pororo @value{VERSION}
+@defcodeindex op
+@syncodeindex op cp
+@c %**end of header
+
+@copying
+This manual is for Pororo (version @value{VERSION}, @value{UPDATED}),
+a pomodoro timer for the terminal.
+
+Copyright @copyright{} 2026 mb6ockatf
+
+@quotation
+Copying and distribution of this manual, with or without modification,
+are permitted in any medium without royalty provided the copyright
+notice and this notice are preserved.
+@end quotation
+@end copying
+
+@dircategory Utilities
+@direntry
+* Pororo: (pororo).             A pomodoro timer for the terminal.
+@end direntry
+
+@titlepage
+@title Pororo
+@subtitle A pomodoro timer for the terminal
+@subtitle for version @value{VERSION}, @value{UPDATED}
+@author mb6ockatf
+@page
+@vskip 0pt plus 1filll
+@insertcopying
+@end titlepage
+
+@contents
+
+@ifnottex
+@node Top
+@top Pororo
+
+@insertcopying
+@end ifnottex
+
+@menu
+* Overview::            What Pororo does.
+* Invoking pororo::     Command-line options.
+* Durations::           How to write a length of time.
+* Display::             The full-screen display and its keys.
+* Plain output::        Status lines for status bars and scripts.
+* Signals::             Controlling a running timer from outside.
+* Notifications::       Desktop notifications, the bell and commands.
+* Exit status::         What the exit status means.
+* Building::            Configure options and dependencies.
+* Index::               Index of concepts and options.
+@end menu
+
+@node Overview
+@chapter Overview
+@cindex overview
+@cindex pomodoro technique
+
+Pororo runs the pomodoro technique: a @dfn{work session} followed by a
+@dfn{short break}, repeated, with a @dfn{long break} in place of the
+short one after every few work sessions.  By default a work session
+lasts 25 minutes, a short break 5 minutes and a long break 15 minutes,
+and every fourth break is a long one.  Pororo runs until you quit,
+unless @option{--cycles} sets the number of work sessions.
+
+Pororo is controlled mostly through its command-line options.  While it
+runs, it only knows two keys (@pxref{Display}); everything else,
+including pausing and skipping phases from a window manager key
+binding, works through signals (@pxref{Signals}).
+
+When a phase ends, Pororo rings the terminal bell, shows a desktop
+notification and, if asked to, runs a command (@pxref{Notifications}).
+
+@node Invoking pororo
+@chapter Invoking @command{pororo}
+@cindex invoking
+@cindex options
+
+@example
+pororo [@var{option}]@dots{}
+@end example
+
+Pororo takes no operands.  Long options may be abbreviated as long as
+the abbreviation is unique.  When an option is given more than once,
+the last one wins.
+
+@menu
+* Schedule options::
+* Notification options::
+* Output options::
+* Informational options::
+@end menu
+
+@node Schedule options
+@section Schedule options
+
+@table @option
+@item -w @var{duration}
+@itemx --work=@var{duration}
+@opindex -w
+@opindex --work
+Length of a work session.  The default is @samp{25m}.
+@xref{Durations}.
+
+@item -s @var{duration}
+@itemx --short-break=@var{duration}
+@opindex -s
+@opindex --short-break
+Length of a short break.  The default is @samp{5m}.
+
+@item -l @var{duration}
+@itemx --long-break=@var{duration}
+@opindex -l
+@opindex --long-break
+Length of a long break.  The default is @samp{15m}.
+
+@item -i @var{n}
+@itemx --interval=@var{n}
+@opindex -i
+@opindex --interval
+Take a long break after every @var{n} work sessions, and short breaks
+otherwise.  @var{n} is between 1 and 1000; the default is 4.  With 1,
+every break is a long one.
+
+@item -c @var{n}
+@itemx --cycles=@var{n}
+@opindex -c
+@opindex --cycles
+Stop after @var{n} work sessions.  Pororo exits as soon as the last
+work session ends, without the break that would follow it.  0, the
+default, means run until you quit.  Skipped work sessions count too.
+
+@item --once
+@opindex --once
+The same as @option{--cycles=1}: one work session, then exit.
+
+@item -p @var{phase}
+@itemx --start-with=@var{phase}
+@opindex -p
+@opindex --start-with
+Begin with @var{phase} instead of a work session.  @var{phase} is
+@samp{work}, @samp{short-break} or @samp{long-break}.
+
+@item -L @var{text}
+@itemx --label=@var{text}
+@opindex -L
+@opindex --label
+@cindex label
+The name of the task you are working on.  It is shown above the clock,
+in notifications, in the @samp{%l} directive of @option{--format} and
+in the @env{PORORO_LABEL} environment variable of @option{--exec}.
+
+@item --wait
+@opindex --wait
+@cindex waiting between phases
+Do not start a new phase on its own: when a phase ends, wait until you
+press @key{SPC} or send @code{SIGUSR1}.  The notification says so.
+
+@item --auto-start
+@opindex --auto-start
+Start each new phase as soon as the previous one ends.  This is the
+default.
+@end table
+
+@node Notification options
+@section Notification options
+
+@table @option
+@item --notify
+@itemx --no-notify
+@opindex --notify
+@opindex --no-notify
+Show, or do not show, a desktop notification when a phase ends.
+Notifications are on by default when Pororo was built with them
+(@pxref{Building}); @option{--notify} is an error otherwise.
+
+@item --urgency=@var{level}
+@opindex --urgency
+The urgency of the notification: @samp{low}, @samp{normal} (the
+default) or @samp{critical}.  Notification daemons usually keep
+critical notifications on screen until they are dismissed.
+
+@item --notify-timeout=@var{ms}
+@opindex --notify-timeout
+Ask the notification daemon to close the notification after @var{ms}
+milliseconds.  0 keeps it open until it is dismissed.  The default is
+10000.
+
+@item --no-focus-action
+@opindex --no-focus-action
+Do not offer the @samp{Open} action that focuses the terminal window
+(@pxref{Notifications}).
+
+@item --bell
+@itemx --no-bell
+@opindex --bell
+@opindex --no-bell
+Ring, or do not ring, the terminal bell when a phase ends.  The bell is
+on by default.  With @option{--plain}, the bell goes to standard error,
+and only when that is a terminal.
+
+@item -x @var{command}
+@itemx --exec=@var{command}
+@opindex -x
+@opindex --exec
+@cindex running a command
+@cindex hooks
+Run @var{command} when a phase ends.  @xref{Notifications}.
+@end table
+
+@node Output options
+@section Output options
+
+@table @option
+@item --plain
+@opindex --plain
+Print status lines on standard output instead of using the full-screen
+display.  @xref{Plain output}.
+
+@item --format=@var{format}
+@opindex --format
+The format of the @option{--plain} status lines.  The default is
+@samp{%p %r %n/%i}.  @xref{Plain output}.
+
+@item --tick=@var{duration}
+@opindex --tick
+How often @option{--plain} prints a status line.  The default is
+@samp{1s}.
+
+@item --color=@var{when}
+@opindex --color
+Whether the display uses colors: @samp{auto} (the default),
+@samp{always} or @samp{never}.  @samp{auto} uses colors when the
+terminal has them and the @env{NO_COLOR} environment variable is unset
+or empty; @samp{always} ignores @env{NO_COLOR}.  @option{--colour} is
+accepted as well.
+
+@item --compact
+@opindex --compact
+Show the remaining time as plain text instead of large digits.  Pororo
+does this on its own when the terminal is too small for the large
+digits.
+@end table
+
+@node Informational options
+@section Informational options
+
+@table @option
+@item --help
+@opindex --help
+Print a usage message on standard output and exit successfully.
+
+@item --version
+@opindex --version
+Print version and license information on standard output and exit
+successfully.
+@end table
+
+@node Durations
+@chapter Durations
+@cindex durations
+
+A @var{duration} is either a plain number of minutes, such as
+@samp{25}, or one or more numbers each followed by a unit: @samp{h}
+for hours, @samp{m} for minutes and @samp{s} for seconds.  Units must
+appear in that order and at most once each, without spaces:
+@samp{90s}, @samp{25m}, @samp{1h30m}, @samp{1h5m30s}.  A phase must be
+at least one second long and at most 999 hours.
+
+@node Display
+@chapter The full-screen display
+@cindex display
+@cindex keys
+
+Without @option{--plain}, Pororo takes over the terminal.  It shows the
+label, the name of the phase, the remaining time in large digits, a
+progress bar and the session number.  The phase name and the digits
+are red during work, green during a short break and blue during a long
+break.  The display adapts when the terminal is resized.
+
+Standard input and standard output must be a terminal; otherwise Pororo
+exits with status 2 and suggests @option{--plain}.
+
+Two keys work while Pororo runs:
+
+@table @key
+@item SPC
+Pause or resume the timer.  With @option{--wait}, start the next phase.
+@item q
+Quit.
+@end table
+
+@kbd{C-c} quits as well, and @kbd{C-z} suspends Pororo as usual.
+@cindex suspend
+The remaining time is measured against the clock of the running system,
+including the time the computer spends asleep: a phase keeps running
+while Pororo is suspended with @kbd{C-z} or the laptop sleeps, and only
+pausing stops it.
+
+@node Plain output
+@chapter Plain output
+@cindex plain output
+@cindex status bar
+@cindex polybar
+
+With @option{--plain}, Pororo prints a status line every
+@option{--tick} and whenever the phase or the state changes.  This
+suits status bars that read a command's output line by line.  For
+example, a polybar module:
+
+@example
+[module/pororo]
+type = custom/script
+exec = pororo --plain --format='%P %r'
+tail = true
+@end example
+
+The @option{--format} string is copied to the output with these
+directives replaced:
+
+@table @samp
+@item %p
+The phase: @samp{work}, @samp{short-break} or @samp{long-break}.
+@item %P
+The phase as a title: @samp{Work}, @samp{Short break} or
+@samp{Long break}.
+@item %r
+The remaining time, as @samp{mm:ss} or @samp{h:mm:ss}.
+@item %e
+The elapsed time, in the same form.
+@item %n
+The number of the current work session; during a break, the number of
+the session that preceded it.
+@item %c
+The number of work sessions completed (or skipped) so far.
+@item %i
+The @option{--interval}.
+@item %N
+The @option{--cycles}, or @samp{-} when Pororo runs until you quit.
+@item %l
+The @option{--label}.
+@item %s
+The state: @samp{running}, @samp{paused} or @samp{waiting}.
+@item %%
+A single @samp{%}.
+@end table
+
+Any other directive is an error.  When standard output is closed, for
+example because the status bar exited, Pororo exits.
+
+@node Signals
+@chapter Signals
+@cindex signals
+@cindex key bindings
+
+These signals control a running Pororo, with or without
+@option{--plain}:
+
+@table @code
+@item SIGUSR1
+Pause or resume the timer.  With @option{--wait}, start the next phase.
+@item SIGUSR2
+Skip to the next phase.  The next phase starts running, even when the
+timer was paused.  A skipped phase does not ring the bell, show a
+notification or run the @option{--exec} command.
+@item SIGINT
+@itemx SIGTERM
+@itemx SIGHUP
+Quit, restoring the terminal.  The exit status is 0.
+@end table
+
+For example, with sxhkd:
+
+@example
+super + p
+    pkill -USR1 -x pororo
+super + shift + p
+    pkill -USR2 -x pororo
+@end example
+
+@node Notifications
+@chapter Notifications
+@cindex notifications
+@cindex desktop notifications
+
+When a phase ends on its own, Pororo:
+
+@enumerate
+@item
+rings the terminal bell, unless @option{--no-bell} was given;
+
+@item
+shows a desktop notification, unless @option{--no-notify} was given.
+Its summary names the phase that ended and the one that comes next,
+for example @samp{Work done --- Short break (5m)}, and its body is the
+label.  The notification goes to the notification daemon (such as
+dunst) over D-Bus.  Each new notification replaces the previous one
+from Pororo instead of piling up; dunst also groups them by the stack
+tag @samp{pororo};
+
+@item
+runs the @option{--exec} command, if one was given.
+@end enumerate
+
+@cindex focus action
+@cindex @env{WINDOWID}
+When Pororo runs in a terminal that sets @env{WINDOWID}, as kitty, xterm
+and urxvt do, and it was built with X11 support, the notification
+offers an @samp{Open} action.  Clicking the notification activates the
+terminal window, which brings it to the front and switches to its
+desktop in window managers that follow the EWMH specification, such as
+bspwm.  @option{--no-focus-action} turns this off.  In that setup Pororo
+also skips the notification when its own terminal window already has
+the focus, because the display is in front of you; the bell still
+rings.
+
+If the notification daemon cannot be reached, Pororo keeps running and
+prints a single warning when it exits.
+
+@cindex @env{PORORO_PHASE}
+@cindex @env{PORORO_NEXT}
+@cindex @env{PORORO_LABEL}
+@cindex @env{PORORO_SESSION}
+The @option{--exec} command is split into words the way a shell would,
+with single quotes, double quotes and backslashes, but it is not run
+by a shell: there are no variables, globs or pipes.  Use
+@samp{sh -c '@dots{}'} if you need them.  The command runs in the
+background with standard input, output and error connected to
+@file{/dev/null}, and with these environment variables:
+
+@table @env
+@item PORORO_PHASE
+The phase that ended: @samp{work}, @samp{short-break} or
+@samp{long-break}.
+@item PORORO_NEXT
+The phase that follows, or empty when this was the last one.
+@item PORORO_LABEL
+The @option{--label}.
+@item PORORO_SESSION
+The number of work sessions completed so far.
+@end table
+
+If the command cannot be started, Pororo keeps running and prints a
+warning when it exits.
+
+For example, to play a sound:
+
+@example
+pororo --exec='paplay /usr/share/sounds/freedesktop/stereo/complete.oga'
+@end example
+
+@node Exit status
+@chapter Exit status
+@cindex exit status
+
+@table @asis
+@item 0
+Pororo finished its @option{--cycles}, or you quit it.
+@item 1
+The command line was invalid.
+@item 2
+Another error, such as standard input or output not being a terminal
+without @option{--plain}.
+@end table
+
+@node Building
+@chapter Building
+@cindex building
+@cindex configure options
+
+Pororo needs a C++20 compiler and ncursesw.  These @command{configure}
+options select the optional parts:
+
+@table @option
+@item --without-notify
+Build without desktop notifications, so without the GIO library.  By
+default notifications are built when @samp{gio-2.0} is found.
+@item --without-x
+Build without the @samp{Open} action that focuses the terminal window,
+so without the XCB library.  By default it is built when @samp{xcb} is
+found.
+@item --enable-werror
+Treat compiler warnings as errors.
+@end table
+
+@samp{make check} runs command-line tests and, when GoogleTest is
+installed, unit tests.
+
+@node Index
+@unnumbered Index
+
+@printindex cp
+
+@bye

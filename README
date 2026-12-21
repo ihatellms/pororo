@@ -1,0 +1,37 @@
+Pororo
+======
+
+Pororo is a pomodoro timer for the terminal.  It alternates work
+sessions with short breaks and takes a long break after every few
+sessions.  It is driven by command-line options, shows a large clock
+in the terminal (or prints status lines for a status bar with
+--plain), sends a desktop notification when a phase ends, and can be
+paused or skipped from outside with SIGUSR1 and SIGUSR2.
+
+    pororo                          25/5/15 minutes, long break every 4
+    pororo -w 50 -s 10 -L thesis    50-minute sessions on "thesis"
+    pororo --once -w 1h30m          a single 90-minute session
+    pororo --plain --format='%P %r' status line for polybar
+
+The manual is in doc/pororo.texi; after installation, read it with
+"info pororo".  "pororo --help" lists every option.
+
+Building
+--------
+
+Pororo needs a C++20 compiler and ncursesw.  Desktop notifications use
+GIO (gio-2.0) and focusing the terminal from a notification uses XCB;
+both are optional.  The unit tests use GoogleTest when it is
+installed.  From a release tarball:
+
+    ./configure
+    make
+    make check
+    make install
+
+From a git checkout, run ./bootstrap first (it needs Autoconf,
+Automake, pkg-config and the Autoconf Archive).  See INSTALL for
+generic instructions and doc/pororo.texi for the configure options.
+
+Pororo is free software, released under the GNU General Public License,
+version 3 or later; see COPYING.  Report bugs to <mdddmmmm@outlook.com>.
