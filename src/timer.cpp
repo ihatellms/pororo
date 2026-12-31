@@ -23,7 +23,11 @@ namespace pororo {
 BootClock::time_point BootClock::now() noexcept
 {
   struct timespec reading = {};
+#ifdef CLOCK_BOOTTIME
   clock_gettime(CLOCK_BOOTTIME, &reading);
+#else
+  clock_gettime(CLOCK_MONOTONIC, &reading);
+#endif
   return time_point(std::chrono::seconds(reading.tv_sec)
                     + std::chrono::nanoseconds(reading.tv_nsec));
 }
