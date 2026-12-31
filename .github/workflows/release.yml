@@ -1,0 +1,74 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Install build tools, dependencies, and nFPM
+        run: |
+          echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list
+          sudo apt-get update
+          sudo apt-get install -y \
+            autoconf \
+            autoconf-archive \
+            automake \
+            libtool \
+            pkg-config \
+            build-essential \
+            libncurses-dev \
+            libglib2.0-dev \
+            libxcb1-dev \
+            libgtest-dev \
+            nfpm \
+            texinfo
+
+      - name: Build, verify, and stage files
+        run: |
+          autoreconf -fi
+          ./configure --prefix=/usr
+          make -j$(nproc)
+          make distcheck
+          make install-strip DESTDIR="$PWD/staging"
+
+      - name: Package release artifacts
+        run: |
+          mkdir -p dist
+          for f in *.tar.gz *.tar.xz; do
+            [ -e "$f" ] && cp "$f" dist/
+          done
+
+          if [[ "$GITHUB_REF_NAME" == v* ]]; then
+            export VERSION="${GITHUB_REF_NAME#v}"
+          else
+            export VERSION="0.0.0-dev"
+          fi
+          if [[ "$GITHUB_REF_NAME" == v* ]] && [ ! -e "dist/pororo-${VERSION}.tar.gz" ]; then
+            echo "Error: tag version ($VERSION) does not match tarball from configure.ac"
+            exit 1
+          fi
+
+          nfpm package --config nfpm.yaml --packager deb --target dist/
+          nfpm package --config nfpm.yaml --packager rpm --target dist/
+          nfpm package --config nfpm.yaml --packager archlinux --target dist/
+
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          files: dist/*
