@@ -91,7 +91,7 @@ jobs:
         env:
           VERSION: ${{ needs.build-ubuntu.outputs.version }}
         run: |
-          zypper --no-recommends --force-resolution --non-interactive install \
+          zypper --non-interactive install --no-recommends --force-resolution \
             gcc-c++ make tar gzip pkgconf-pkg-config ncurses-devel \
             glib2-devel libxcb-devel gtest
           tar -xzf "pororo-${VERSION}.tar.gz"
