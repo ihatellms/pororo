@@ -93,7 +93,7 @@ jobs:
         run: |
           zypper --no-recommends --force-resolution --non-interactive install \
             gcc-c++ make tar gzip pkgconf-pkg-config ncurses-devel \
-	    glib2-devel libxcb-devel gtest
+            glib2-devel libxcb-devel gtest
           tar -xzf "pororo-${VERSION}.tar.gz"
           cd "pororo-${VERSION}"
           ./configure --prefix=/usr
