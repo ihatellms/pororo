@@ -26,24 +26,12 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-
       - name: Install Autotools and build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            autoconf \
-            autoconf-archive \
-            automake \
-            libtool \
-            pkg-config \
-            build-essential \
-            ccache \
-            libncurses-dev \
-            libglib2.0-dev \
-            libxcb1-dev \
-            libgtest-dev \
-            texinfo
-
+          sudo apt-get install -y autoconf autoconf-archive automake \
+            libtool pkg-config build-essential ccache libncurses-dev \
+            libglib2.0-dev libxcb1-dev libgtest-dev texinfo
       - name: Restore ccache
         uses: actions/cache@v6
         with:
@@ -51,22 +39,102 @@ jobs:
           key: ccache-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
             ccache-${{ runner.os }}-
-
       - name: Zero ccache stats
         run: ccache -z
-
       - name: Generate configure script
         run: autoreconf -fi
-
       - name: Configure
         run: ./configure CC="ccache gcc" CXX="ccache g++"
-
       - name: Build
         run: make -j$(nproc)
-
       - name: Run tests
         run: make check || (find . -name 'test-suite.log' -exec cat {} + && exit 1)
-
       - name: Show ccache stats
         if: always()
         run: ccache -s
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Install build dependencies
+        run: |
+          brew install autoconf autoconf-archive automake libtool pkgconf \
+            ncurses googletest texinfo
+      - name: Configure, build, and test
+        run: |
+          export PATH="$(brew --prefix texinfo)/bin:$PATH"
+          export PKG_CONFIG_PATH="$(brew --prefix ncurses)/lib/pkgconfig:$(brew --prefix googletest)/lib/pkgconfig"
+          autoreconf -fi
+          ./configure
+          make -j$(sysctl -n hw.ncpu)
+          make check || (find . -name 'test-suite.log' -exec cat {} + && exit 1)
+
+  build-freebsd:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Start FreeBSD VM
+        uses: cross-platform-actions/action@v1
+        with:
+          operating_system: freebsd
+          version: '15.1'
+      - name: Install dependencies and test
+        shell: cpa.sh {0}
+        run: |
+          set -e
+          sudo pkg install -y autoconf autoconf-archive automake libtool \
+          pkgconf gmake ncurses glib libxcb googletest texinfo
+          export CPPFLAGS="-I/usr/local/include"
+          export LDFLAGS="-L/usr/local/lib"
+          export PKG_CONFIG_PATH="/usr/local/libdata/pkgconfig"
+          autoreconf -fi
+          ./configure
+          gmake -j$(sysctl -n hw.ncpu)
+          gmake check || (find . -name 'test-suite.log' -exec cat {} + && exit 1)
+
+  build-alpine:
+    runs-on: ubuntu-latest
+    container: alpine:latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Install dependencies, build, and test
+        run: |
+          apk add --no-cache build-base autoconf autoconf-archive automake \
+            libtool pkgconf ncurses-dev glib-dev libxcb-dev gtest-dev texinfo
+          autoreconf -fi
+          ./configure
+          make -j$(nproc)
+          make check || (find . -name 'test-suite.log' -exec cat {} + && exit 1)
+
+  build-opensuse:
+    runs-on: ubuntu-latest
+    container: registry.opensuse.org/opensuse/tumbleweed
+    steps:
+      - name: Install git
+        run: zypper --non-interactive install --no-recommends git-core
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Install dependencies, build, and test
+        run: |
+          zypper --non-interactive install --no-recommends --force-resolution \
+            gcc-c++ make gawk findutils autoconf autoconf-archive automake \
+            libtool pkgconf-pkg-config ncurses-devel glib2-devel libxcb-devel \
+            gtest makeinfo
+          autoreconf -fi
+          ./configure
+          make -j$(nproc)
+          make check || (find . -name 'test-suite.log' -exec cat {} + && exit 1)
+
+  build-nix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+      - name: Build and check flake
+        run: nix build -L

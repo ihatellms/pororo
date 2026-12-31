@@ -24,6 +24,14 @@ overrides:
       - ncurses-libs
       - glib2
       - libxcb
+  apk:
+    depends:
+      - musl
+      - libstdc++
+      - libgcc
+      - ncurses-libs
+      - glib
+      - libxcb
   archlinux:
     depends:
       - glibc
@@ -33,11 +41,11 @@ overrides:
       - libxcb
 
 contents:
-  - src: ./staging/usr/bin/pororo
+  - src: ${STAGE_DIR}/usr/bin/pororo
     dst: /usr/bin/pororo
     file_info:
       mode: 0755
-  - src: ./staging/usr/share/info/pororo.info
+  - src: ${STAGE_DIR}/usr/share/info/pororo.info
     dst: /usr/share/info/pororo.info
     file_info:
       mode: 0644

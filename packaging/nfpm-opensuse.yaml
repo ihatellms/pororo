@@ -1,0 +1,27 @@
+name: "pororo"
+arch: "amd64"
+platform: "linux"
+version: "${VERSION}"
+maintainer: "mb6ockatf <smokenmirror@tutamail.com>"
+description: "Terminal pomodoro timer"
+homepage: "https://github.com/ihatellms/pororo"
+license: "GPL-3.0"
+
+overrides:
+  rpm:
+    depends:
+      - glibc
+      - libstdc++6
+      - libncurses6
+      - libglib-2_0-0
+      - libxcb1
+
+contents:
+  - src: ${STAGE_DIR}/usr/bin/pororo
+    dst: /usr/bin/pororo
+    file_info:
+      mode: 0755
+  - src: ${STAGE_DIR}/usr/share/info/pororo.info
+    dst: /usr/share/info/pororo.info
+    file_info:
+      mode: 0644
