@@ -7,7 +7,7 @@
 # modifications, as long as this notice is preserved.
 
 AC_PREREQ([2.71])
-AC_INIT([pororo], [0.1], [mdddmmmm@outlook.com])
+AC_INIT([pororo], [0.3], [mdddmmmm@outlook.com])
 AC_CONFIG_SRCDIR([src/main.cpp])
 AC_CONFIG_AUX_DIR([build-aux])
 AC_CONFIG_MACRO_DIRS([m4])
