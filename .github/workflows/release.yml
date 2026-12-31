@@ -1,4 +1,4 @@
-name: release
+name: Release
 
 on:
   push:
@@ -10,62 +10,131 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  build-ubuntu:
     runs-on: ubuntu-latest
-
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Install build tools, dependencies, and nFPM
+      - uses: actions/checkout@v7
+      - name: Install build dependencies
         run: |
-          echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list
           sudo apt-get update
           sudo apt-get install -y \
-            autoconf \
-            autoconf-archive \
-            automake \
-            libtool \
-            pkg-config \
-            build-essential \
-            libncurses-dev \
-            libglib2.0-dev \
-            libxcb1-dev \
-            libgtest-dev \
-            nfpm \
-            texinfo
-
-      - name: Build, verify, and stage files
+            autoconf autoconf-archive automake libtool pkg-config \
+            build-essential libncurses-dev libglib2.0-dev libxcb1-dev \
+            libgtest-dev texinfo
+      - name: Build, distcheck, and stage
+        id: ver
         run: |
           autoreconf -fi
           ./configure --prefix=/usr
           make -j$(nproc)
           make distcheck
-          make install-strip DESTDIR="$PWD/staging"
-
-      - name: Package release artifacts
-        run: |
-          mkdir -p dist
-          for f in *.tar.gz *.tar.xz; do
-            [ -e "$f" ] && cp "$f" dist/
-          done
-
+          rm -rf staging-ubuntu && make install-strip DESTDIR="$PWD/staging-ubuntu"
+          rm -rf tarball && mkdir -p tarball
+          cp pororo-*.tar.gz tarball/
           if [[ "$GITHUB_REF_NAME" == v* ]]; then
-            export VERSION="${GITHUB_REF_NAME#v}"
+            VERSION="${GITHUB_REF_NAME#v}"
+            [ -e "tarball/pororo-${VERSION}.tar.gz" ] || {
+              echo "Error: tag version ($VERSION) does not match tarball from configure.ac"
+              exit 1
+            }
           else
-            export VERSION="0.0.0-dev"
+            VERSION="$(ls tarball/pororo-*.tar.gz | sed -E 's|tarball/pororo-(.*)\.tar\.gz|\1|')"
           fi
-          if [[ "$GITHUB_REF_NAME" == v* ]] && [ ! -e "dist/pororo-${VERSION}.tar.gz" ]; then
-            echo "Error: tag version ($VERSION) does not match tarball from configure.ac"
-            exit 1
-          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tarball
+          path: tarball/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: staging-ubuntu
+          path: staging-ubuntu
 
-          nfpm package --config nfpm.yaml --packager deb --target dist/
-          nfpm package --config nfpm.yaml --packager rpm --target dist/
-          nfpm package --config nfpm.yaml --packager archlinux --target dist/
+  build-alpine:
+    needs: build-ubuntu
+    runs-on: ubuntu-latest
+    container: alpine:latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: tarball
+          path: .
+      - name: Build and stage on Alpine (musl)
+        env:
+          VERSION: ${{ needs.build-ubuntu.outputs.version }}
+        run: |
+          apk add --no-cache \
+            build-base pkgconf ncurses-dev glib-dev libxcb-dev gtest-dev
+          tar -xzf "pororo-${VERSION}.tar.gz"
+          cd "pororo-${VERSION}"
+          ./configure --prefix=/usr
+          make -j$(nproc)
+          make check
+          make install-strip DESTDIR="$PWD/../staging-alpine"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: staging-alpine
+          path: staging-alpine
 
+  build-opensuse:
+    needs: build-ubuntu
+    runs-on: ubuntu-latest
+    container: registry.opensuse.org/opensuse/tumbleweed
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: tarball
+          path: .
+      - name: Build and stage on openSUSE
+        env:
+          VERSION: ${{ needs.build-ubuntu.outputs.version }}
+        run: |
+          zypper --no-recommends --force-resolution --non-interactive install \
+            gcc-c++ make tar gzip pkgconf-pkg-config ncurses-devel \
+	    glib2-devel libxcb-devel gtest
+          tar -xzf "pororo-${VERSION}.tar.gz"
+          cd "pororo-${VERSION}"
+          ./configure --prefix=/usr
+          make -j$(nproc)
+          make check
+          make install-strip DESTDIR="$PWD/../staging-opensuse"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: staging-opensuse
+          path: staging-opensuse
+
+  publish:
+    needs: [ build-ubuntu, build-alpine, build-opensuse ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Install nFPM
+        run: |
+          echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list
+          sudo apt-get update
+          sudo apt-get install -y nfpm
+      - name: Package all release artifacts
+        env:
+          VERSION: ${{ needs.build-ubuntu.outputs.version }}
+        run: |
+          rm -rf dist && mkdir -p dist
+          cp artifacts/tarball/* dist/
+          STAGE_DIR="$PWD/artifacts/staging-ubuntu" \
+            nfpm package --config nfpm.yaml --packager deb --target dist/
+          STAGE_DIR="$PWD/artifacts/staging-ubuntu" \
+            nfpm package --config nfpm.yaml --packager rpm --target "dist/pororo-${VERSION}-1.fedora.x86_64.rpm"
+          STAGE_DIR="$PWD/artifacts/staging-ubuntu" \
+            nfpm package --config nfpm.yaml --packager archlinux --target dist/
+          STAGE_DIR="$PWD/artifacts/staging-alpine" \
+            nfpm package --config nfpm.yaml --packager apk --target dist/
+          STAGE_DIR="$PWD/artifacts/staging-opensuse" \
+            nfpm package --config packaging/nfpm-opensuse.yaml --packager rpm --target "dist/pororo-${VERSION}-1.opensuse.x86_64.rpm"
           (cd dist && sha256sum * > SHA256SUMS.txt)
-
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v3
