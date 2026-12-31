@@ -1,19 +1,41 @@
 Pororo NEWS -- history of user-visible changes.
 
-* Noteworthy changes in release 0.1 (unreleased)
+* Noteworthy changes in release ?.? (????-??-??) [?]
 
+** Bug fixes
 ** New features
+** Changes in behavior
+** Improvements
+** Build-related
+** Bug fixes
 
-First release.  Work sessions, short and long breaks with lengths set
-by --work, --short-break, --long-break and --interval, finite runs with
---cycles and --once, --start-with, --label and --wait.
+* Noteworthy changes in release 0.3 (2026-12-31) [stable]
 
-A full-screen display with large digits, colors and a progress bar,
-and a --plain mode that prints status lines in a --format of your
-choice every --tick, for status bars and scripts.
+  Version bump
 
-Desktop notifications over D-Bus at the end of each phase, with
---urgency and --notify-timeout, an "Open" action that focuses the
-terminal window (X11), the terminal bell, and --exec to run a command.
+* Noteworhy changes in release 0.2 (2026-12-31) [stable]
 
-SIGUSR1 pauses and resumes, SIGUSR2 skips the current phase.
+** Build-related
+
+  Added CI build and check workflows
+
+  Added GitHub release generation on new version tag
+
+
+* Noteworthy changes in release 0.1 (2026-12-22) [stable]
+
+
+  First release.  Work sessions, short and long breaks with lengths set
+  by --work, --short-break, --long-break and --interval, finite runs with
+  --cycles and --once, --start-with, --label and --wait.
+
+  A full-screen display with large digits, colors and a progress bar,
+  and a --plain mode that prints status lines in a --format of your
+  choice every --tick, for status bars and scripts.
+
+  Desktop notifications over D-Bus at the end of each phase, with
+  --urgency and --notify-timeout, an "Open" action that focuses the
+  terminal window (X11), the terminal bell, and --exec to run a command.
+
+  SIGUSR1 pauses and resumes, SIGUSR2 skips the current phase.
+
