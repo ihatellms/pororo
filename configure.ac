@@ -20,6 +20,7 @@ AM_PROG_AR
 AC_LANG([C++])
 AX_CXX_COMPILE_STDCXX([20], [noext], [mandatory])
 PKG_PROG_PKG_CONFIG
+AC_CHECK_FUNCS([pipe2])
 
 PKG_CHECK_MODULES([NCURSES], [ncursesw])
 
