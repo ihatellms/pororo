@@ -9,3 +9,4 @@
 SUBDIRS = src tests doc
 ACLOCAL_AMFLAGS = -I m4
 EXTRA_DIST = bootstrap CLAUDE.md
+AM_DISTCHECK_DVI_TARGET = info
